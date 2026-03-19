@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maggie's Reading App</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #FFF9F0; color: #2D2D2D; min-height: 100vh; padding: 24px 16px; }
+  #app { max-width: 500px; margin: 0 auto; text-align: center; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .home-title { font-size: 34px; color: #FF6B6B; margin: 8px 0 4px; }
+  .home-sub { color: #888; font-size: 15px; margin-bottom: 8px; }
+  .stars { font-size: 26px; letter-spacing: 4px; margin: 4px 0; }
+  .star-count { color: #aaa; font-size: 13px; margin-bottom: 20px; }
+  .mode-btn {
+    width: 100%; border: none; border-radius: 20px; padding: 18px 24px; color: #fff;
+    display: flex; align-items: center; gap: 16px; margin-bottom: 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.13); transition: transform 0.15s;
+  }
+  .mode-btn:hover { transform: scale(1.03); }
+  .mode-emoji { font-size: 34px; }
+  .mode-label { font-size: 19px; font-weight: 700; text-align: left; }
+  .mode-desc { font-size: 13px; opacity: 0.85; text-align: left; }
+  .setup-link { color: #aaa; font-size: 13px; margin-top: 6px; cursor: pointer; text-decoration: underline; display: inline-block; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .back-btn { background: none; border: 2px solid #ddd; border-radius: 10px; padding: 6px 16px; color: #888; font-size: 14px; margin-bottom: 14px; display: inline-block; }
+  .game-title { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .game-sub { color: #888; margin-bottom: 20px; font-size: 15px; }
+
+  .sound-boxes { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+  .sound-box { width: 68px; height: 68px; border-radius: 16px; font-size: 30px; font-weight: 700; border: 3px solid #d1d5db; background: #e5e7eb; color: #d1d5db; transition: all 0.2s; }
+  .sound-box.revealed { background: #FFE66D; border-color: #f59e0b; color: #2D2D2D; }
+  .blend-hint { font-size: 17px; color: #555; margin-bottom: 16px; min-height: 28px; }
+  .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .choice-btn { padding: 14px 26px; font-size: 22px; font-weight: 700; border-radius: 14px; background: #fff; color: #2D2D2D; transition: transform 0.1s; min-width: 100px; }
+  .choice-btn:hover { transform: scale(1.08); }
+  .choice-btn.disabled { opacity: 0.4; pointer-events: none; }
+  .choice-btn.correct { background: #6BCB77; color: #fff; border-color: #4aab57 !important; transform: scale(1.1); }
+
+  .picture { font-size: 96px; line-height: 1; margin-bottom: 8px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1)); }
+  .picture-label { font-size: 15px; color: #aaa; margin-bottom: 16px; font-style: italic; }
+
+  .feedback { border-radius: 16px; padding: 14px 24px; font-size: 20px; font-weight: 700; margin-top: 16px; color: #fff; animation: popIn 0.25s ease; }
+  .feedback.ok { background: #6BCB77; }
+  .feedback.bad { background: #FF6B6B; }
+  @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+  .streak { color: #aaa; margin-top: 18px; font-size: 14px; }
+
+  .phonics-counter { color: #aaa; font-size: 14px; margin-bottom: 16px; }
+  .digraph-bubble { display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 160px; border-radius: 50%; font-size: 72px; font-weight: 900; color: #fff; box-shadow: 0 8px 32px rgba(0,0,0,0.15); margin-bottom: 20px; animation: popIn 0.3s ease; letter-spacing: 4px; }
+  .phonics-card { background: #fff; border-radius: 24px; padding: 24px 20px; box-shadow: 0 6px 24px rgba(0,0,0,0.09); margin-bottom: 20px; }
+  .phonics-group-label { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #aaa; margin-bottom: 6px; }
+  .phonics-sound-name { font-size: 15px; color: #555; margin-bottom: 14px; }
+  .example-word-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 6px; }
+  .example-emoji { font-size: 52px; }
+  .example-word { font-size: 36px; font-weight: 900; color: #2D2D2D; letter-spacing: 2px; }
+  .example-word .highlight { padding: 2px 4px; border-radius: 6px; color: #fff; }
+  .example-hint { font-size: 14px; color: #aaa; font-style: italic; margin-bottom: 16px; }
+  .more-examples { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+  .mini-example { background: #f3f4f6; border-radius: 12px; padding: 8px 14px; font-size: 17px; font-weight: 700; color: #555; }
+  .mini-example .hl { border-radius: 4px; padding: 1px 3px; color: #fff; font-weight: 900; }
+  .mic-btn { background: #FF6B6B; border: none; border-radius: 50%; width: 90px; height: 90px; font-size: 38px; color: #fff; box-shadow: 0 6px 20px rgba(255,107,107,0.4); transition: transform 0.15s; margin: 4px auto 0; display: block; }
+  .mic-btn:hover { transform: scale(1.08); }
+  .mic-btn.green { background: #6BCB77; box-shadow: 0 6px 20px rgba(107,203,119,0.4); }
+  .mic-instruction { color: #aaa; font-size: 14px; margin-top: 8px; }
+  .replay-btn { background: none; border: 2px solid #FF6B6B; border-radius: 12px; padding: 8px 20px; color: #FF6B6B; font-size: 15px; font-weight: 600; margin-top: 10px; display: inline-block; }
+  .replay-btn:hover { background: #fff0f0; }
+  .next-btn { background: #6BCB77; border: none; border-radius: 14px; padding: 14px 36px; color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 4px 14px rgba(107,203,119,0.4); margin-top: 14px; display: none; transition: transform 0.1s; }
+  .next-btn:hover { transform: scale(1.05); }
+  .next-btn.visible { display: inline-block; }
+  .no-audio-warning { background: #FEF3C7; border: 2px solid #F59E0B; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: #92400E; margin-bottom: 16px; }
+
+  .studio-intro { background: #fff; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); font-size: 15px; color: #555; line-height: 1.6; }
+  .studio-intro strong { color: #F97316; }
+  .studio-progress { font-size: 14px; color: #aaa; margin-bottom: 16px; }
+  .studio-card { background: #fff; border-radius: 24px; padding: 28px 20px; box-shadow: 0 6px 24px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  .studio-letters { font-size: 80px; font-weight: 900; line-height: 1; margin-bottom: 8px; }
+  .studio-group { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #aaa; margin-bottom: 4px; }
+  .studio-example { font-size: 18px; color: #555; margin-bottom: 12px; }
+  .studio-example em { font-style: normal; font-weight: 700; color: #F97316; }
+  .rec-btn { border: none; border-radius: 50%; width: 100px; height: 100px; font-size: 42px; color: #fff; background: #FF6B6B; box-shadow: 0 6px 24px rgba(255,107,107,0.4); transition: all 0.15s; margin: 0 auto 12px; display: block; }
+  .rec-btn.recording { background: #DC2626; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 8px rgba(220,38,38,0.25)} 50%{box-shadow:0 0 0 16px rgba(220,38,38,0.1)} }
+  .rec-status { font-size: 16px; color: #888; margin-bottom: 12px; min-height: 24px; }
+  .rec-row { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+  .play-rec-btn { background: #4ECDC4; border: none; border-radius: 12px; padding: 10px 22px; color: #fff; font-size: 16px; font-weight: 700; }
+  .redo-btn { background: none; border: 2px solid #aaa; border-radius: 12px; padding: 10px 22px; color: #888; font-size: 16px; }
+  .studio-next-btn { background: #6BCB77; border: none; border-radius: 14px; padding: 14px 36px; color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 4px 14px rgba(107,203,119,0.4); margin-top: 16px; display: none; }
+  .studio-next-btn.visible { display: inline-block; }
+  .save-btn { background: none; border: 2px solid #6BCB77; border-radius: 12px; padding: 8px 20px; color: #6BCB77; font-size: 15px; font-weight: 600; margin-top: 10px; display: inline-block; }
+  .save-btn:hover { background: #f0fff4; }
+  .done-all { background: #FFF9F0; border-radius: 20px; padding: 28px; text-align: center; }
+  .done-all h2 { font-size: 28px; color: #6BCB77; margin-bottom: 8px; }
+  .sound-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+  .sound-chip { border-radius: 10px; padding: 8px 4px; font-size: 13px; font-weight: 700; color: #fff; text-align: center; }
+  .sound-chip.recorded { background: #6BCB77; }
+  .sound-chip.missing { background: #e5e7eb; color: #aaa; }
+
+  .confetti-piece { position: fixed; top: -20px; width: 12px; height: 12px; border-radius: 3px; pointer-events: none; z-index: 999; animation: fall 1.2s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <div style="font-size:50px">📚</div>
+    <h1 class="home-title">Maggie's Reading App</h1>
+    <p class="home-sub">Let's practice reading today!</p>
+    <div class="stars" id="star-display">⭐⭐⭐⭐⭐</div>
+    <p class="star-count" id="star-count">0 stars earned</p>
+    <button class="mode-btn" style="background:#FF6B6B" onclick="showScreen('blend')">
+      <span class="mode-emoji">🔤</span>
+      <div><div class="mode-label">Sound Blending</div><div class="mode-desc">Blend sounds into words!</div></div>
+    </button>
+    <button class="mode-btn" style="background:#4ECDC4" onclick="showScreen('decode')">
+      <span class="mode-emoji">🖼️</span>
+      <div><div class="mode-label">Word Match</div><div class="mode-desc">Match words to pictures!</div></div>
+    </button>
+    <button class="mode-btn" style="background:#F97316" onclick="showScreen('phonics')">
+      <span class="mode-emoji">🔡</span>
+      <div><div class="mode-label">Phonics Sounds</div><div class="mode-desc">Learn letter sounds together!</div></div>
+    </button>
+    <br>
+    <span class="setup-link" onclick="showScreen('studio')">⚙️ Record phonics sounds (parent setup)</span>
+    <br>
+    <span class="setup-link" onclick="loadRecordings()">📂 Load saved recordings</span>
+  </div>
+
+  <!-- BLEND -->
+  <div id="blend" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">← Back</button>
+    <div class="game-title" style="color:#FF6B6B">🔤 Sound Blending</div>
+    <p class="game-sub">Tap each <strong>? box</strong> to reveal a sound, then pick the word!</p>
+    <div class="sound-boxes" id="blend-boxes"></div>
+    <div class="blend-hint" id="blend-hint"></div>
+    <div class="choices" id="blend-choices"></div>
+    <div id="blend-feedback"></div>
+    <p class="streak" id="blend-streak">🔥 Streak: 0</p>
+  </div>
+
+  <!-- DECODE -->
+  <div id="decode" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">← Back</button>
+    <div class="game-title" style="color:#4ECDC4">🖼️ Word Match</div>
+    <p class="game-sub">Which word matches the picture?</p>
+    <div class="picture" id="decode-emoji"></div>
+    <div class="picture-label" id="decode-label"></div>
+    <div class="choices" id="decode-choices"></div>
+    <div id="decode-feedback"></div>
+    <p class="streak" id="decode-streak">🔥 Streak: 0</p>
+  </div>
+
+  <!-- PHONICS GAME -->
+  <div id="phonics" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">← Back</button>
+    <div class="game-title" style="color:#F97316">🔡 Phonics Sounds</div>
+    <p class="game-sub">Listen to each sound, then say it yourself!</p>
+    <div class="phonics-counter" id="ph-counter"></div>
+    <div id="ph-digraph-bubble"></div>
+    <div class="phonics-card" id="ph-card"></div>
+    <div id="ph-mic-area"></div>
+    <button class="next-btn" id="ph-next-btn" onclick="phNext()">Next Sound ➜</button>
+    <p class="streak" id="ph-streak">🔥 Streak: 0</p>
+  </div>
+
+  <!-- RECORDING STUDIO -->
+  <div id="studio" class="screen">
+    <button class="back-btn" onclick="showScreen('home')">← Back</button>
+    <div class="game-title" style="color:#F97316">🎙️ Record Phonics Sounds</div>
+    <div class="studio-intro">
+      <strong>Parent setup — takes about 10 minutes!</strong><br><br>
+      For each sound, tap <strong>🔴 Record</strong>, say the sound clearly, then tap again to stop.
+      Play it back to check, then move on.<br><br>
+      When finished, tap <strong>💾 Save</strong> to download your recordings file — load it next time you open the app!
+    </div>
+    <div class="studio-progress" id="studio-progress"></div>
+    <div id="studio-main"></div>
+  </div>
+
+</div>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const CVC = [
+  {word:"cat",emoji:"🐱",hint:"a cat"},{word:"hat",emoji:"🎩",hint:"a hat"},
+  {word:"bag",emoji:"👜",hint:"a bag"},{word:"fan",emoji:"💨",hint:"a fan"},
+  {word:"pan",emoji:"🍳",hint:"a pan"},{word:"rat",emoji:"🐭",hint:"a rat"},
+  {word:"van",emoji:"🚐",hint:"a van"},{word:"ant",emoji:"🐜",hint:"an ant"},
+  {word:"bat",emoji:"🦇",hint:"a bat"},{word:"can",emoji:"🥫",hint:"a can"},
+  {word:"cap",emoji:"🧢",hint:"a cap"},{word:"bed",emoji:"🛏️",hint:"a bed"},
+  {word:"hen",emoji:"🐔",hint:"a hen"},{word:"jet",emoji:"✈️",hint:"a jet"},
+  {word:"net",emoji:"🥅",hint:"a net"},{word:"ten",emoji:"🔟",hint:"the number ten"},
+  {word:"web",emoji:"🕸️",hint:"a web"},{word:"leg",emoji:"🦵",hint:"a leg"},
+  {word:"pen",emoji:"🖊️",hint:"a pen"},{word:"pig",emoji:"🐷",hint:"a pig"},
+  {word:"bin",emoji:"🗑️",hint:"a bin"},{word:"pin",emoji:"📍",hint:"a pin"},
+  {word:"win",emoji:"🏆",hint:"a win"},{word:"six",emoji:"6️⃣",hint:"the number six"},
+  {word:"fox",emoji:"🦊",hint:"a fox"},{word:"log",emoji:"🪵",hint:"a log"},
+  {word:"dog",emoji:"🐶",hint:"a dog"},{word:"box",emoji:"📦",hint:"a box"},
+  {word:"dot",emoji:"🔵",hint:"a dot"},{word:"hop",emoji:"🐸",hint:"to hop"},
+  {word:"pot",emoji:"🪴",hint:"a pot"},{word:"top",emoji:"🪀",hint:"a top"},
+  {word:"mop",emoji:"🧹",hint:"a mop"},{word:"bug",emoji:"🐛",hint:"a bug"},
+  {word:"cup",emoji:"☕",hint:"a cup"},{word:"sun",emoji:"☀️",hint:"the sun"},
+  {word:"bus",emoji:"🚌",hint:"a bus"},{word:"fun",emoji:"🎉",hint:"having fun"},
+  {word:"hug",emoji:"🤗",hint:"a hug"},{word:"nut",emoji:"🥜",hint:"a nut"},
+  {word:"run",emoji:"🏃",hint:"to run"},{word:"tub",emoji:"🛁",hint:"a tub"},
+  {word:"pup",emoji:"🐶",hint:"a pup"},{word:"bun",emoji:"🍞",hint:"a bun"},
+  {word:"cut",emoji:"✂️",hint:"to cut"},
+];
+
+const PHONICS = [
+  { id:"sh1", letters:"SH", group:"Consonant Pair", color:"#F97316",
+    word:"sheep", emoji:"🐑", hint:"sheep",
+    sayThis:"shhhh (like telling someone to be quiet)",
+    extras:[{w:"shop"},{w:"shell"},{w:"fish"},{w:"dish"},{w:"wish"}] },
+  { id:"sh2", letters:"SH", group:"Consonant Pair", color:"#F97316",
+    word:"shark", emoji:"🦈", hint:"shark",
+    sayThis:"shhhh",
+    extras:[{w:"shirt"},{w:"shout"},{w:"brush"},{w:"rush"},{w:"splash"}] },
+  { id:"ch1", letters:"CH", group:"Consonant Pair", color:"#8B5CF6",
+    word:"chip", emoji:"🍟", hint:"a chip",
+    sayThis:"ch-ch-ch (like a train)",
+    extras:[{w:"chin"},{w:"chop"},{w:"much"},{w:"such"},{w:"rich"}] },
+  { id:"ch2", letters:"CH", group:"Consonant Pair", color:"#8B5CF6",
+    word:"cheese", emoji:"🧀", hint:"cheese",
+    sayThis:"ch-ch-ch",
+    extras:[{w:"chest"},{w:"chain"},{w:"peach"},{w:"teach"},{w:"beach"}] },
+  { id:"th1", letters:"TH", group:"Consonant Pair", color:"#EC4899",
+    word:"thumb", emoji:"👍", hint:"a thumb",
+    sayThis:"thhhh (tongue between teeth, blow gently)",
+    extras:[{w:"think"},{w:"thin"},{w:"bath"},{w:"math"},{w:"teeth"}] },
+  { id:"th2", letters:"TH", group:"Consonant Pair", color:"#EC4899",
+    word:"three", emoji:"3️⃣", hint:"the number three",
+    sayThis:"thhhh",
+    extras:[{w:"throw"},{w:"them"},{w:"with"},{w:"cloth"},{w:"mouth"}] },
+  { id:"wh1", letters:"WH", group:"Consonant Pair", color:"#0EA5E9",
+    word:"whale", emoji:"🐋", hint:"a whale",
+    sayThis:"wuh (like the start of 'wood')",
+    extras:[{w:"wheel"},{w:"wheat"},{w:"when"},{w:"whip"},{w:"white"}] },
+  { id:"wh2", letters:"WH", group:"Consonant Pair", color:"#0EA5E9",
+    word:"whistle", emoji:"😗", hint:"to whistle",
+    sayThis:"wuh",
+    extras:[{w:"where"},{w:"which"},{w:"while"},{w:"whack"},{w:"whole"}] },
+  { id:"ph1", letters:"PH", group:"Consonant Pair — says F!", color:"#6366F1",
+    word:"phone", emoji:"📱", hint:"a phone",
+    sayThis:"ffff (PH makes an F sound!)",
+    extras:[{w:"photo"},{w:"phrase"},{w:"graph"},{w:"dolphin"},{w:"elephant"}] },
+  { id:"oo1", letters:"OO", group:"Vowel Pair — long sound", color:"#14B8A6",
+    word:"moon", emoji:"🌙", hint:"the moon",
+    sayThis:"oooo (like moo from a cow)",
+    extras:[{w:"spoon"},{w:"boot"},{w:"hoot"},{w:"zoo"},{w:"cool"}] },
+  { id:"oo2", letters:"OO", group:"Vowel Pair — long sound", color:"#14B8A6",
+    word:"food", emoji:"🍔", hint:"food",
+    sayThis:"oooo",
+    extras:[{w:"pool"},{w:"roof"},{w:"tooth"},{w:"school"},{w:"stool"}] },
+  { id:"oo3", letters:"OO", group:"Vowel Pair — short sound", color:"#0D9488",
+    word:"book", emoji:"📚", hint:"a book",
+    sayThis:"uh (short sound, like put or foot)",
+    extras:[{w:"cook"},{w:"look"},{w:"hook"},{w:"foot"},{w:"wood"}] },
+  { id:"ee1", letters:"EE", group:"Vowel Pair", color:"#F59E0B",
+    word:"bee", emoji:"🐝", hint:"a bee",
+    sayThis:"eeee (like a long E)",
+    extras:[{w:"tree"},{w:"feet"},{w:"meet"},{w:"sheep"},{w:"green"}] },
+  { id:"ee2", letters:"EE", group:"Vowel Pair", color:"#F59E0B",
+    word:"seed", emoji:"🌱", hint:"a seed",
+    sayThis:"eeee",
+    extras:[{w:"feed"},{w:"weed"},{w:"feel"},{w:"teeth"},{w:"sleep"}] },
+  { id:"ai1", letters:"AI", group:"Vowel Pair", color:"#10B981",
+    word:"rain", emoji:"🌧️", hint:"rain",
+    sayThis:"ayyyy (like the letter A said slowly)",
+    extras:[{w:"tail"},{w:"sail"},{w:"snail"},{w:"train"},{w:"brain"}] },
+  { id:"ai2", letters:"AI", group:"Vowel Pair", color:"#10B981",
+    word:"paint", emoji:"🎨", hint:"to paint",
+    sayThis:"ayyyy",
+    extras:[{w:"wait"},{w:"main"},{w:"gain"},{w:"chain"},{w:"plain"}] },
+  { id:"oa1", letters:"OA", group:"Vowel Pair", color:"#EF4444",
+    word:"boat", emoji:"⛵", hint:"a boat",
+    sayThis:"ohhhh (like the letter O said slowly)",
+    extras:[{w:"coat"},{w:"goat"},{w:"road"},{w:"toad"},{w:"float"}] },
+  { id:"oa2", letters:"OA", group:"Vowel Pair", color:"#EF4444",
+    word:"toast", emoji:"🍞", hint:"toast",
+    sayThis:"ohhhh",
+    extras:[{w:"soap"},{w:"load"},{w:"groan"},{w:"roast"},{w:"cloak"}] },
+  { id:"ou1", letters:"OU", group:"Vowel Pair", color:"#7C3AED",
+    word:"cloud", emoji:"☁️", hint:"a cloud",
+    sayThis:"owww (like you have been poked!)",
+    extras:[{w:"shout"},{w:"mouth"},{w:"found"},{w:"round"},{w:"count"}] },
+  { id:"ou2", letters:"OU", group:"Vowel Pair", color:"#7C3AED",
+    word:"mouse", emoji:"🐭", hint:"a mouse",
+    sayThis:"owww",
+    extras:[{w:"house"},{w:"out"},{w:"about"},{w:"loud"},{w:"proud"}] },
+  { id:"ow1", letters:"OW", group:"Vowel Pair — says oh", color:"#D97706",
+    word:"snow", emoji:"❄️", hint:"snow",
+    sayThis:"ohhhh (like the letter O)",
+    extras:[{w:"blow"},{w:"grow"},{w:"flow"},{w:"glow"},{w:"slow"}] },
+  { id:"ow2", letters:"OW", group:"Vowel Pair — says ow", color:"#B45309",
+    word:"owl", emoji:"🦉", hint:"an owl",
+    sayThis:"owww (like you have been poked!)",
+    extras:[{w:"cow"},{w:"town"},{w:"crown"},{w:"brown"},{w:"down"}] },
+  { id:"ay1", letters:"AY", group:"Vowel Pair", color:"#059669",
+    word:"play", emoji:"🛝", hint:"to play",
+    sayThis:"ayyyy (like the letter A)",
+    extras:[{w:"day"},{w:"say"},{w:"stay"},{w:"spray"},{w:"clay"}] },
+  { id:"ay2", letters:"AY", group:"Vowel Pair", color:"#059669",
+    word:"hay", emoji:"🌾", hint:"hay",
+    sayThis:"ayyyy",
+    extras:[{w:"way"},{w:"ray"},{w:"tray"},{w:"pray"},{w:"sway"}] },
+  { id:"ck1", letters:"CK", group:"Ending Sound", color:"#DC2626",
+    word:"duck", emoji:"🦆", hint:"a duck",
+    sayThis:"kuh (hard K sound)",
+    extras:[{w:"kick"},{w:"lock"},{w:"rock"},{w:"sock"},{w:"tick"}] },
+  { id:"ck2", letters:"CK", group:"Ending Sound", color:"#DC2626",
+    word:"truck", emoji:"🚛", hint:"a truck",
+    sayThis:"kuh",
+    extras:[{w:"black"},{w:"click"},{w:"clock"},{w:"trick"},{w:"stuck"}] },
+  { id:"ng1", letters:"NG", group:"Ending Sound", color:"#7C3AED",
+    word:"ring", emoji:"💍", hint:"a ring",
+    sayThis:"nng (back of throat, like the end of sing)",
+    extras:[{w:"sing"},{w:"king"},{w:"wing"},{w:"song"},{w:"long"}] },
+  { id:"ng2", letters:"NG", group:"Ending Sound", color:"#7C3AED",
+    word:"swing", emoji:"🪁", hint:"a swing",
+    sayThis:"nng",
+    extras:[{w:"bring"},{w:"spring"},{w:"strong"},{w:"along"},{w:"tongue"}] },
+  { id:"ll1", letters:"LL", group:"Ending Sound", color:"#0284C7",
+    word:"bell", emoji:"🔔", hint:"a bell",
+    sayThis:"llll (hold the L sound)",
+    extras:[{w:"ball"},{w:"hill"},{w:"fill"},{w:"pull"},{w:"well"}] },
+  { id:"ll2", letters:"LL", group:"Ending Sound", color:"#0284C7",
+    word:"spill", emoji:"💧", hint:"to spill",
+    sayThis:"llll",
+    extras:[{w:"shell"},{w:"smell"},{w:"spell"},{w:"still"},{w:"skull"}] },
+  { id:"ss1", letters:"SS", group:"Ending Sound", color:"#16A34A",
+    word:"grass", emoji:"🌿", hint:"grass",
+    sayThis:"ssss (like a snake!)",
+    extras:[{w:"class"},{w:"dress"},{w:"mess"},{w:"press"},{w:"cross"}] },
+  { id:"ff1", letters:"FF", group:"Ending Sound", color:"#CA8A04",
+    word:"cliff", emoji:"🏔️", hint:"a cliff",
+    sayThis:"ffff (blow air through your top teeth)",
+    extras:[{w:"off"},{w:"huff"},{w:"puff"},{w:"sniff"},{w:"staff"}] },
+];
+
+const BLENDS_DATA = CVC.map(c => ({sounds: c.word.split(''), word: c.word, emoji: c.emoji}));
+
+// ── STATE ─────────────────────────────────────────────────────────
+let totalStars = 0;
+let blendState = {}, decodeState = {}, phState = {};
+let recentBlend = [], recentDecode = [];
+let recordedAudio = {};
+let studioState = { pos:0, mediaRecorder:null, chunks:[], recording:false };
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function shuffle(a) { return [...a].sort(() => Math.random()-0.5); }
+
+function pickNew(pool, recent, max) {
+  const avail = pool.filter(w => !recent.includes(w));
+  const src = avail.length > 0 ? avail : pool;
+  const pick = src[Math.floor(Math.random()*src.length)];
+  recent.push(pick);
+  if(recent.length > max) recent.shift();
+  return pick;
+}
+
+function randChoices(correct, pool, n) {
+  n = n || 3;
+  const others = shuffle(pool.filter(w=>w!==correct)).slice(0,n-1);
+  return shuffle([correct].concat(others));
+}
+
+function speakWord(text, cb) {
+  if(!window.speechSynthesis) { if(cb) setTimeout(cb,300); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.65; u.pitch = 1.1;
+  if(cb) u.onend = function(){ setTimeout(cb,200); };
+  window.speechSynthesis.speak(u);
+}
+
+function playRecorded(id, cb) {
+  if(!recordedAudio[id]) { if(cb) cb(); return; }
+  const audio = new Audio(recordedAudio[id]);
+  if(cb) audio.onended = cb;
+  audio.play();
+}
+
+function addStar() {
+  totalStars++;
+  document.getElementById('star-count').textContent = totalStars + ' stars earned';
+  const s = document.getElementById('star-display');
+  s.textContent = '⭐'.repeat(Math.min(totalStars,5)) + (totalStars > 5 ? ' +'+totalStars : '');
+}
+
+function updateStreak(id, n) {
+  document.getElementById(id).textContent = '🔥 Streak: ' + n;
+}
+
+function lockChoices(cid) {
+  document.querySelectorAll('#'+cid+' .choice-btn').forEach(function(b) {
+    b.classList.add('disabled'); b.style.pointerEvents='none';
+  });
+}
+
+function highlightCorrect(cid, w) {
+  document.querySelectorAll('#'+cid+' .choice-btn').forEach(function(b) {
+    if(b.textContent.trim()===w) b.classList.add('correct');
+  });
+}
+
+function showFeedback(id, msg, ok) {
+  document.getElementById(id).innerHTML = '<div class="feedback '+(ok?'ok':'bad')+'">'+msg+'</div>';
+}
+
+function clearFeedback(id) {
+  document.getElementById(id).innerHTML = '';
+}
+
+function confetti() {
+  var colors = ['#FF6B6B','#4ECDC4','#FFE66D','#A78BFA','#6BCB77'];
+  for(var i=0;i<20;i++) {
+    var d = document.createElement('div');
+    d.className = 'confetti-piece';
+    d.style.left = Math.random()*100+'%';
+    d.style.background = colors[i%5];
+    d.style.animationDelay = Math.random()*0.4+'s';
+    document.body.appendChild(d);
+    setTimeout(function(el){ return function(){ el.remove(); }; }(d), 1600);
+  }
+}
+
+function hlWord(word, letters, color) {
+  var lc = letters.toLowerCase();
+  var i = word.indexOf(lc);
+  if(i===-1) return word;
+  return word.slice(0,i)+'<span class="highlight" style="background:'+color+'">'+word.slice(i,i+lc.length)+'</span>'+word.slice(i+lc.length);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  if(id==='blend') initBlend();
+  if(id==='decode') initDecode();
+  if(id==='phonics') initPhonics();
+  if(id==='studio') initStudio();
+}
+
+// ── BLEND ─────────────────────────────────────────────────────────
+function initBlend() {
+  var key = pickNew(BLENDS_DATA.map(function(b){ return b.word; }), recentBlend, 8);
+  var item = BLENDS_DATA.find(function(b){ return b.word===key; });
+  blendState = { item:item, revealed:0, streak:blendState.streak||0, locked:false };
+  renderBlend();
+}
+
+function renderBlend() {
+  var item = blendState.item, revealed = blendState.revealed, streak = blendState.streak;
+  document.getElementById('blend-boxes').innerHTML = item.sounds.map(function(s,i){
+    return '<button class="sound-box '+(i<revealed?'revealed':'')+'" onclick="blendTap('+i+')">'+(i<revealed?s.toUpperCase():'?')+'</button>';
+  }).join('');
+  var hint = document.getElementById('blend-hint');
+  if(revealed===0) hint.textContent='Tap the ? boxes one at a time!';
+  else if(revealed<item.sounds.length) hint.innerHTML='Tap the next <strong>? box</strong>! ('+revealed+' of '+item.sounds.length+' revealed)';
+  else hint.innerHTML='Now blend: <strong style="color:#FF6B6B">'+item.sounds.join(' - ').toUpperCase()+'</strong> \u2192 pick the word! \uD83D\uDC47';
+  var choices = randChoices(item.word, BLENDS_DATA.map(function(b){ return b.word; }));
+  document.getElementById('blend-choices').innerHTML = choices.map(function(w){
+    return '<button class="choice-btn '+(revealed<item.sounds.length?'disabled':'')+'" style="border:3px solid #4ECDC4" onclick="blendGuess(\''+w+'\')">'+w+'</button>';
+  }).join('');
+  updateStreak('blend-streak', streak);
+}
+
+function blendTap(i) {
+  if(i!==blendState.revealed||blendState.locked) return;
+  speakWord(blendState.item.sounds[blendState.revealed]);
+  blendState.revealed++;
+  renderBlend();
+}
+
+function blendGuess(w) {
+  if(blendState.locked) return;
+  blendState.locked = true;
+  var correct = blendState.item.word;
+  if(w===correct) {
+    lockChoices('blend-choices'); highlightCorrect('blend-choices',correct);
+    confetti(); addStar(); blendState.streak++;
+    updateStreak('blend-streak', blendState.streak);
+    showFeedback('blend-feedback','Amazing! You blended it! \uD83C\uDF1F',true);
+    speakWord(correct, function(){ setTimeout(function(){ clearFeedback('blend-feedback'); blendState.locked=false; initBlend(); },1000); });
+  } else {
+    blendState.streak=0; updateStreak('blend-streak',0);
+    showFeedback('blend-feedback','Try again! Sound it out \uD83D\uDD24',false);
+    setTimeout(function(){ clearFeedback('blend-feedback'); blendState.locked=false; },1200);
+  }
+}
+
+// ── DECODE ────────────────────────────────────────────────────────
+function initDecode() {
+  var key = pickNew(CVC.map(function(c){ return c.word; }), recentDecode, 8);
+  var item = CVC.find(function(c){ return c.word===key; });
+  decodeState = { item:item, streak:decodeState.streak||0, locked:false };
+  renderDecode();
+}
+
+function renderDecode() {
+  var item = decodeState.item, streak = decodeState.streak;
+  document.getElementById('decode-emoji').textContent = item.emoji;
+  document.getElementById('decode-label').textContent = '('+item.hint+')';
+  var choices = randChoices(item.word, CVC.map(function(c){ return c.word; }));
+  document.getElementById('decode-choices').innerHTML = choices.map(function(w){
+    return '<button class="choice-btn" style="border:3px solid #4ECDC4" onclick="decodeGuess(\''+w+'\')">'+w+'</button>';
+  }).join('');
+  updateStreak('decode-streak', streak);
+}
+
+function decodeGuess(w) {
+  if(decodeState.locked) return;
+  decodeState.locked = true;
+  var correct = decodeState.item.word;
+  if(w===correct) {
+    lockChoices('decode-choices'); highlightCorrect('decode-choices',correct);
+    confetti(); addStar(); decodeState.streak++;
+    updateStreak('decode-streak', decodeState.streak);
+    showFeedback('decode-feedback','Yes! You got it! \uD83C\uDF89',true);
+    speakWord(correct, function(){ setTimeout(function(){ clearFeedback('decode-feedback'); decodeState.locked=false; initDecode(); },1000); });
+  } else {
+    decodeState.streak=0; updateStreak('decode-streak',0);
+    showFeedback('decode-feedback','Not quite! Try again \uD83D\uDCAA',false);
+    setTimeout(function(){ clearFeedback('decode-feedback'); decodeState.locked=false; },1200);
+  }
+}
+
+// ── PHONICS GAME ──────────────────────────────────────────────────
+function initPhonics() {
+  var queue = shuffle(PHONICS.map(function(_,i){ return i; }));
+  phState = { queue:queue, pos:0, streak:phState.streak||0, micDone:false };
+  renderPhonics();
+}
+
+function renderPhonics() {
+  var ph = PHONICS[phState.queue[phState.pos % phState.queue.length]];
+  phState.current = ph;
+  phState.micDone = false;
+
+  document.getElementById('ph-counter').textContent = 'Sound '+(phState.pos % PHONICS.length + 1)+' of '+PHONICS.length;
+  document.getElementById('ph-digraph-bubble').innerHTML =
+    '<div class="digraph-bubble" style="background:'+ph.color+'">'+ph.letters+'</div>';
+
+  var hasRec = !!recordedAudio[ph.id];
+  var warn = hasRec ? '' :
+    '<div class="no-audio-warning">⚠️ No recording yet for <strong>'+ph.letters+'</strong> — <span style="cursor:pointer;text-decoration:underline" onclick="showScreen(\'studio\')">tap here to record it!</span></div>';
+  var extras = ph.extras.map(function(e){
+    return '<div class="mini-example">'+hlWord(e.w, ph.letters, ph.color)+'</div>';
+  }).join('');
+
+  document.getElementById('ph-card').innerHTML =
+    warn +
+    '<div class="phonics-group-label">'+ph.group+'</div>'+
+    '<div class="phonics-sound-name">These letters together make one sound!</div>'+
+    '<div class="example-word-row"><div class="example-emoji">'+ph.emoji+'</div><div class="example-word">'+hlWord(ph.word, ph.letters, ph.color)+'</div></div>'+
+    '<div class="example-hint">('+ph.hint+')</div>'+
+    '<div class="more-examples">'+extras+'</div>';
+
+  document.getElementById('ph-mic-area').innerHTML =
+    '<button class="mic-btn" id="ph-mic-btn" onclick="phMicTap()">\uD83C\uDFA4</button>'+
+    '<div class="mic-instruction">Listen first, then say the sound and tap the mic!</div><br>'+
+    '<button class="replay-btn" onclick="phPlaySound()">\uD83D\uDD01 Hear it again</button>';
+
+  document.getElementById('ph-next-btn').classList.remove('visible');
+  updateStreak('ph-streak', phState.streak);
+  setTimeout(phPlaySound, 400);
+}
+
+function phPlaySound() {
+  var ph = phState.current;
+  if(recordedAudio[ph.id]) {
+    playRecorded(ph.id, function(){
+      setTimeout(function(){
+        playRecorded(ph.id, function(){
+          setTimeout(function(){ speakWord(ph.word); }, 600);
+        });
+      }, 300);
+    });
+  } else {
+    speakWord(ph.word);
+  }
+}
+
+function phMicTap() {
+  if(phState.micDone) return;
+  phState.micDone = true;
+  confetti(); addStar(); phState.streak++;
+  updateStreak('ph-streak', phState.streak);
+  var btn = document.getElementById('ph-mic-btn');
+  if(btn) { btn.textContent='\u2705'; btn.classList.add('green'); btn.onclick=null; }
+  document.getElementById('ph-next-btn').classList.add('visible');
+}
+
+function phNext() { phState.pos++; renderPhonics(); }
+
+// ── RECORDING STUDIO ──────────────────────────────────────────────
+function initStudio() {
+  studioState.pos = 0;
+  studioState.recording = false;
+  renderStudio();
+}
+
+function updateStudioProgress() {
+  var done = PHONICS.filter(function(p){ return !!recordedAudio[p.id]; }).length;
+  document.getElementById('studio-progress').textContent = done + ' of ' + PHONICS.length + ' sounds recorded';
+}
+
+function renderStudio() {
+  updateStudioProgress();
+  var pos = studioState.pos;
+  if(pos >= PHONICS.length) { renderStudioDone(); return; }
+
+  var ph = PHONICS[pos];
+  var isRec = !!recordedAudio[ph.id];
+
+  document.getElementById('studio-main').innerHTML =
+    '<div class="studio-card">'+
+      '<div class="studio-group">'+ph.group+' &nbsp;&middot;&nbsp; '+(pos+1)+' of '+PHONICS.length+'</div>'+
+      '<div class="studio-letters" style="color:'+ph.color+'">'+ph.letters+'</div>'+
+      '<div class="studio-example">Say: <em>'+ph.sayThis+'</em></div>'+
+      '<div class="studio-example" style="font-size:15px;margin-bottom:20px">Example word: '+ph.emoji+' <strong>'+ph.word+'</strong></div>'+
+      '<button class="rec-btn" id="rec-btn" onclick="studioToggleRec()">\uD83D\uDD34</button>'+
+      '<div class="rec-status" id="rec-status">'+(isRec ? '\u2705 Already recorded! Re-record or move on.' : 'Tap to start recording')+'</div>'+
+      '<div class="rec-row" id="rec-row" style="display:'+(isRec?'flex':'none')+'">'+
+        '<button class="play-rec-btn" onclick="studioPlayback()">\u25B6 Play back</button>'+
+        '<button class="redo-btn" onclick="studioRedo()">\u21A9 Re-record</button>'+
+      '</div>'+
+    '</div>'+
+    '<button class="studio-next-btn '+(isRec?'visible':'')+'" id="studio-next-btn" onclick="studioNext()">'+
+      (pos < PHONICS.length-1 ? 'Next Sound \u27A4' : 'All Done! \u2705')+
+    '</button>'+
+    '<br><button class="save-btn" onclick="saveRecordings()">\uD83D\uDCBE Save all recordings to file</button>';
+}
+
+function studioToggleRec() {
+  if(studioState.recording) {
+    studioState.mediaRecorder.stop();
+    studioState.recording = false;
+    document.getElementById('rec-btn').classList.remove('recording');
+    document.getElementById('rec-status').textContent = 'Processing...';
+  } else {
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream) {
+      studioState.chunks = [];
+      studioState.mediaRecorder = new MediaRecorder(stream);
+      studioState.mediaRecorder.ondataavailable = function(e){ studioState.chunks.push(e.data); };
+      studioState.mediaRecorder.onstop = function() {
+        var blob = new Blob(studioState.chunks, {type:'audio/webm'});
+        var reader = new FileReader();
+        reader.onload = function() {
+          var ph = PHONICS[studioState.pos];
+          recordedAudio[ph.id] = reader.result;
+          stream.getTracks().forEach(function(t){ t.stop(); });
+          document.getElementById('rec-status').textContent = '\u2705 Recorded! Play it back to check.';
+          document.getElementById('rec-row').style.display = 'flex';
+          document.getElementById('rec-btn').textContent = '\uD83D\uDD34';
+          var nb = document.getElementById('studio-next-btn');
+          if(nb) nb.classList.add('visible');
+          updateStudioProgress();
+        };
+        reader.readAsDataURL(blob);
+      };
+      studioState.mediaRecorder.start();
+      studioState.recording = true;
+      document.getElementById('rec-btn').classList.add('recording');
+      document.getElementById('rec-status').textContent = '\uD83D\uDD34 Recording... tap again to stop';
+    }).catch(function() {
+      document.getElementById('rec-status').textContent = '\u274C Microphone not available. Please allow microphone access in your browser.';
+    });
+  }
+}
+
+function studioPlayback() {
+  var ph = PHONICS[studioState.pos];
+  if(recordedAudio[ph.id]) new Audio(recordedAudio[ph.id]).play();
+}
+
+function studioRedo() {
+  var ph = PHONICS[studioState.pos];
+  delete recordedAudio[ph.id];
+  document.getElementById('rec-row').style.display = 'none';
+  document.getElementById('rec-status').textContent = 'Tap to start recording';
+  document.getElementById('studio-next-btn').classList.remove('visible');
+  updateStudioProgress();
+}
+
+function studioNext() {
+  studioState.pos++;
+  renderStudio();
+}
+
+function renderStudioDone() {
+  var chips = PHONICS.map(function(ph){
+    return '<div class="sound-chip '+(recordedAudio[ph.id]?'recorded':'missing')+'">'+ph.letters+'</div>';
+  }).join('');
+  document.getElementById('studio-main').innerHTML =
+    '<div class="done-all">'+
+      '<h2>\uD83C\uDF89 All done!</h2>'+
+      '<p style="color:#888;margin-bottom:16px">Here\'s what\'s been recorded:</p>'+
+      '<div class="sound-grid">'+chips+'</div>'+
+      '<button class="save-btn" style="margin:16px auto 12px;display:block" onclick="saveRecordings()">\uD83D\uDCBE Save all recordings to file</button>'+
+      '<button class="mode-btn" style="background:#F97316;justify-content:center;margin-top:8px" onclick="showScreen(\'home\')">\uD83C\uDFE0 Back to Home</button>'+
+    '</div>';
+}
+
+// ── SAVE / LOAD ───────────────────────────────────────────────────
+function saveRecordings() {
+  var count = Object.keys(recordedAudio).length;
+  if(count === 0) { alert('No recordings yet! Record some sounds first.'); return; }
+  var blob = new Blob([JSON.stringify(recordedAudio)], {type:'application/json'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'maggie-phonics-recordings.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('\u2705 Saved! ' + count + ' recordings downloaded as maggie-phonics-recordings.json.\n\nKeep this file safe and load it next time you open the app.');
+}
+
+function loadRecordings() {
+  var input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = function(e) {
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var data = JSON.parse(evt.target.result);
+        var count = Object.keys(data).length;
+        Object.assign(recordedAudio, data);
+        alert('\u2705 Loaded ' + count + ' recordings! Head to Phonics Sounds to use them.');
+      } catch(err) {
+        alert('\u274C Could not read that file. Make sure it is the maggie-phonics-recordings.json file.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+</script>
+</body>
+</html>
